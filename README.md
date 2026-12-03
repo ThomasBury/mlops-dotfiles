@@ -327,6 +327,8 @@ unnecessary.
 
 ### Shared agent instructions
 
+The root [AGENTS.md](AGENTS.md) gives instructions for working in this checkout.
+
 Edit [.chezmoitemplates/AGENTS.md](.chezmoitemplates/AGENTS.md) to change the
 engineering defaults for all three agents. Chezmoi's
 [shared templates](https://www.chezmoi.io/user-guide/templating/) render the
