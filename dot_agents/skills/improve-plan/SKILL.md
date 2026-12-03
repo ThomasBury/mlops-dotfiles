@@ -1,13 +1,20 @@
 ---
 name: improve-plan
-description: Critique and rewrite an existing plan as an executable sequence within its existing scope, with decisions and verification criteria. A deeper version of this plan, not a bigger version
+description: Critique and revise an existing plan into an executable sequence with verification steps.
 ---
 
 # Improve a plan
 
-Use the supplied plan, including a named file if provided, or the most recent relevant plan in the conversation. If neither is available, ask briefly for it. The user wants a deeper version of this plan, not a bigger version.
+Use the supplied plan, including a named file if provided, or the most recent relevant plan in the conversation. Ask for it if none is available.
 
-1. Briefly say what a top professional in this field would do here that the user is not asking for. Briefly diagnose missing reasoning, assumptions, and failure modes. Identify the primary evidence, methods, tools, and viable alternatives needed to validate the plan. State how to verify success objectively.
-2. Rewrite the plan as an executable sequence with priorities, dependencies, decision points, deliverables, and verification steps. Say what, other than you and the user, would show the result is right. Prefer the simplest defensible approach and remove speculative work. Distinguish facts from assumptions and flag unresolved decisions.
+Deepen the plan while preserving the user's objective and scope. Investigate the primary evidence needed to assess feasibility, dependencies, and assumptions. Consider viable alternatives where they could change a decision. Keep the investigation proportionate to the plan.
 
-Return only the diagnosis and revised plan. Leave implementation for a separate request. Phrase in common english, not jargon.
+Return only the two sections below. Use plain English and precise technical terms where needed. Preserve source material and existing user changes. Leave implementation for a separate request.
+
+## Diagnosis
+
+Explain any consequential gaps, assumptions, or failure modes and why they matter. Cite the primary evidence behind the diagnosis and distinguish established facts from assumptions and open questions. Name the methods, tools, or checks that materially affect the diagnosis or let an independent reviewer verify the result.
+
+## Revised plan
+
+Provide a concise, executable sequence with priorities, dependencies, deliverables, and independently verifiable completion checks. Resolve decisions that the evidence supports and flag those that still need input. Prefer the simplest defensible approach and retain the substance of a sound plan.

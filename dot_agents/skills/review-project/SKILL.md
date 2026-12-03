@@ -1,18 +1,19 @@
 ---
 name: review-project
-description: Conduct an independent, evidence-based review of a software project's quality and practical value, with prioritized findings and a justified score out of 10.
+description: Independently review a software project's soundness, quality, and practical value.
 ---
 
 # Review a project
 
-Honor any focus or boundaries the user supplies. Infer the project's purpose and intended users from targeted evidence in its README, examples, source, tests, configuration, and relevant history. Evaluate correctness, methodology, architecture, security where relevant, usability, documentation, tests, and practical value. Reproduce material claims or suspected defects when feasible without changing project files.
+Honor the user's focus and boundaries. Use primary evidence to establish the project's purpose, intended users, and criteria for success. Assess whether it addresses a meaningful problem, uses sound methods, delivers correct behavior, and offers practical value. Compare realistic alternatives where they could affect the judgment. Apply standards proportionate to the project's purpose, maturity, and risk.
 
-Return a concise review with these elements.
+Test the claims and assumptions that matter most. Choose checks that could change the verdict, reproduce suspected defects where feasible, and seek evidence that could overturn your findings. Continue until further investigation is unlikely to change the judgment or recommendations, or available resources are exhausted.
 
-1. State the project's purpose, intended users, and evidence inspected.
-2. Prioritize findings by severity. Distinguish confirmed defects, plausible risks, and preferences. Cite concrete files and lines, tests, or observed behavior and explain the user impact. Say if you found no material issues.
-3. Identify strengths supported by the evidence.
-4. Justify a score out of 10 and explain the effect of evidence gaps. Tie any path to a defensible 9/10 to specific quality improvements or additional evidence.
-5. List only necessary fixes, ranked by impact and effort, with verification criteria.
+Return a concise review covering:
 
-Keep project files unchanged.
+- The project's purpose, intended users, criteria for success, and evidence inspected.
+- An overall judgment and, when supported, a justified score out of 10. Explain how fundamental flaws affect the score. State what was verified and which evidence gaps could change the judgment. Withhold the score if the evidence is insufficient.
+- Findings in severity order, with evidence, root cause where established, and user impact. Distinguish confirmed defects, supported concerns, unverified risks, and preferences. Report evidence-backed strengths and say when no material issues were found.
+- Only materially justified improvements, ranked by impact, effort, and risk, with concrete verification criteria. When a path to 9/10 can be justified, identify the smallest set of changes or additional evidence needed. Recommend leaving the project unchanged when no meaningful improvement is warranted.
+
+Preserve project files, existing user changes, and external state. Use isolated temporary experiments where needed.
