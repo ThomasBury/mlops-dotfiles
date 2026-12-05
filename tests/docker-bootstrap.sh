@@ -36,7 +36,7 @@ printf '\033[1;34m==>\033[0m building image\n'
 docker build -t "$IMAGE" "$REPO_ROOT/tests/docker"
 
 printf '\033[1;34m==>\033[0m running bootstrap + tests%s\n' \
-    "$([[ $FRESH == 1 ]] && printf ' (cold install, 10-20+ min first time)' || printf '')"
+    "$([[ $FRESH == 1 ]] && printf ' (cold install, a few minutes)' || printf '')"
 
 # Repo is mounted read-only: the container must not mutate the working tree.
 # Volumes persist the mise download cache and installed tools between runs.

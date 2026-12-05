@@ -64,10 +64,41 @@ fi
 # fresh home) and before mise installs itself there.
 mkdir -p "$HOME/.local/bin"
 
-if [[ ! -x "$HOME/.local/bin/mise" ]]; then
-    log "Installing mise"
+# Pinned like the toolchain in mise.lock. Bump the version and platform
+# checksums together from the release's SHASUMS256.txt. Existing installs
+# are left alone; update them with `mise self-update`.
+MISE_VERSION="v2026.12.3"
 
-    curl -fsSL https://mise.run | sh
+if [[ ! -x "$HOME/.local/bin/mise" ]]; then
+    case "$(uname -m)" in
+        x86_64)
+            mise_platform="linux-x64"
+            mise_sha256="6bf81f3b5697e84af967aa94ebce9cc848ef5f1975216f19c1f211c6f476a172"
+            ;;
+        aarch64 | arm64)
+            mise_platform="linux-arm64"
+            mise_sha256="a6233fc2a0bec749f10c578c565c1c5a6418b34e905724b671288f69ab3dd21d"
+            ;;
+        armv7l)
+            mise_platform="linux-armv7"
+            mise_sha256="566f551f63c4dde7b7be7ef7d906d04d697cd3341f5c3fe0d63287235058178e"
+            ;;
+        *)
+            echo "prereqs: unsupported architecture $(uname -m) for mise" >&2
+            exit 1
+            ;;
+    esac
+
+    log "Installing mise ${MISE_VERSION}"
+
+    mise_tmp="$(mktemp -d)"
+    trap 'rm -rf "$mise_tmp"' EXIT
+
+    curl -fsSL -o "$mise_tmp/mise.tar.gz" \
+        "https://github.com/jdx/mise/releases/download/${MISE_VERSION}/mise-${MISE_VERSION}-${mise_platform}.tar.gz"
+    echo "${mise_sha256}  $mise_tmp/mise.tar.gz" | sha256sum -c -
+    tar -xzf "$mise_tmp/mise.tar.gz" -C "$mise_tmp"
+    install -m 755 "$mise_tmp/mise/bin/mise" "$HOME/.local/bin/mise"
 else
     log "mise already installed"
 fi

@@ -56,8 +56,9 @@ sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b "$HOME/.local/bin" \
 ```
 
 The installer asks for your Git user name and email. Sudo may also ask for
-your password while `apt` installs base packages. A cold install takes
-10–20 minutes or longer because mise downloads the full toolchain.
+your password while `apt` installs base packages. A cold install downloads
+the full toolchain with mise; it takes about two minutes in CI and longer on a
+slower connection.
 
 VS Code extensions are skipped when `code` is absent, and the font install
 is skipped when `fc-cache` is absent. Install the clients separately to use
@@ -676,8 +677,8 @@ tests/docker-bootstrap.sh --fresh  # cold: run without the cache or tool volumes
 
 You need Docker and network access. `GITHUB_TOKEN` avoids GitHub API rate
 limits while the toolchain installs. If `gh` is authenticated, the script
-can read the token from `gh auth token`. A cold run takes 10–20 minutes or
-longer.
+can read the token from `gh auth token`. A cold run takes a few minutes,
+depending on your connection.
 
 ## Troubleshooting
 

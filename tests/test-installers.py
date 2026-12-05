@@ -12,7 +12,7 @@ assert chezmoi, "chezmoi is required"
 
 with tempfile.TemporaryDirectory() as directory:
     base = Path(directory)
-    home = base / "home"
+    home = base / "home: with spaces"
     home.mkdir()
     bins = base / "bin"
     bins.mkdir()
@@ -57,6 +57,56 @@ with tempfile.TemporaryDirectory() as directory:
     assert (home / "apt-calls").read_text().splitlines() == [
         "apt-get update", "apt-get install -y libatomic1",
     ]
+
+    # A missing mise is fetched at the pinned version and must match its checksum.
+    mise.unlink()
+    (bins / "curl").unlink()
+    fake("curl", '''printf '%s\\n' "$*" >> "$HOME/curl-calls"
+while [ "$#" -gt 0 ]; do [ "$1" = -o ] && printf 'tampered' > "$2"; shift; done
+''')
+    fake("uname", 'printf "%s\\n" "$TEST_ARCH"\n')
+    for command in ("mktemp", "sha256sum", "tar", "install", "rm"):
+        (bins / command).symlink_to(shutil.which(command))
+    for machine, platform in (("x86_64", "x64"), ("aarch64", "arm64"), ("armv7l", "armv7")):
+        result = subprocess.run(["/bin/bash"], input=rendered.stdout,
+                                env={**env, "TEST_ARCH": machine}, capture_output=True, text=True)
+        assert result.returncode != 0 and "FAILED" in result.stdout + result.stderr, result
+        assert not mise.exists()
+        download = (home / "curl-calls").read_text().splitlines()[-1]
+        assert "/releases/download/v" in download and download.endswith(f"-linux-{platform}.tar.gz")
+
+    mise.write_text('#!/bin/sh\n[ -n "$TEST_SHIMS_DIR" ] || exit 1\nprintf "%s\\n" "$TEST_SHIMS_DIR"\n')
+    mise.chmod(0o755)
+
+    # Git uses gh from PATH when available, then resolves the configured shim path.
+    gitconfig = run("cat", str(home / ".gitconfig"))
+    assert gitconfig.returncode == 0, gitconfig.stderr
+    (home / ".gitconfig").write_text(gitconfig.stdout)
+    cases = (
+        ("default", home / ".local/share/mise/shims", {}),
+        ("xdg", base / "xdg/mise/shims", {"XDG_DATA_HOME": str(base / "xdg")}),
+        ("data", base / "data/shims", {"MISE_DATA_DIR": str(base / "data")}),
+        ("env", base / "env: shims", {"MISE_SHIMS_DIR": str(base / "env: shims")}),
+        ("settings", base / "configured shims", {"TEST_SHIMS_DIR": str(base / "configured shims")}),
+        ("path", bins, {}),
+    )
+    credential_env = {
+        **env, "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": str(home / ".gitconfig"),
+        "MISE_SHIMS_DIR": "", "MISE_DATA_DIR": "", "XDG_DATA_HOME": "", "TEST_SHIMS_DIR": "",
+    }
+    for name, shims, overrides in cases:
+        shims.mkdir(parents=True, exist_ok=True)
+        gh = shims / "gh"
+        gh.write_text('#!/bin/sh\n[ "$*" = "auth git-credential get" ] && '
+                      f'printf "username={name}\\npassword=dummy\\n"\n')
+        gh.chmod(0o755)
+        result = subprocess.run(
+            [shutil.which("git"), "credential", "fill"], input="protocol=https\nhost=example.invalid\n\n",
+            cwd=home, env={**credential_env, **overrides}, capture_output=True, text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        assert f"username={name}\n" in result.stdout, name
 
     source = base / "source"
     source.mkdir()
