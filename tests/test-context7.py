@@ -154,6 +154,57 @@ printf 'installed\\n' >> "$HOME/npm-calls"
             data = tomllib.loads(result.stdout)
             assert {key: data[key] for key in codex_defaults} == codex_defaults
 
+    # Claude keeps project state and all user MCP servers in the same file.
+    claude_config = home / ".claude.json"
+    # A top-level target makes chezmoi load the external archive manifests.
+    claude_source = base / "claude-source"
+    claude_source.mkdir()
+    shutil.copyfile(ROOT / "modify_private_dot_claude.json", claude_source / "modify_private_dot_claude.json")
+    claude = [chezmoi, "--config", str(config), "--source", str(claude_source),
+              "--destination", str(home), "--persistent-state", str(base / "claude.db"),
+              "--cache", str(base / "claude-cache"), "--refresh-externals=never", "--no-tty"]
+    claude_target = ["--exclude", "scripts", str(claude_config)]
+    context7 = {"type": "stdio", "command": command[0], "args": [], "env": {}}
+    result = run([*claude, "apply", *claude_target], env=env)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(claude_config.read_bytes()) == {"mcpServers": {"context7": context7}}
+    assert claude_config.stat().st_mode & 0o777 == 0o600
+
+    state = {
+        "projects": {"/work/example": {"allowedTools": ["Read"], "hasTrustDialogAccepted": True}},
+        "model": "keep",
+        "numStartups": 9007199254740993,
+        "mcpServers": {
+            "other": {"type": "http", "url": "https://example.com/mcp", "headers": {"X-Test": "keep"}},
+            "context7": {"type": "http", "url": "https://example.com/old", "headers": {"X-Test": TOKEN}},
+        },
+    }
+    claude_config.write_text(json.dumps(state))
+    claude_config.chmod(0o644)
+    result = run([*claude, "apply", *claude_target], env=env)
+    assert result.returncode == 0, result.stderr
+    state["mcpServers"]["context7"] = context7
+    assert json.loads(claude_config.read_bytes()) == state
+    assert TOKEN.encode() not in claude_config.read_bytes()
+    assert claude_config.stat().st_mode & 0o777 == 0o600
+
+    # An already-correct config need not use the template's JSON formatting.
+    original = ("\t" + json.dumps(state, separators=(",", ":")) + "\r\n\n").encode()
+    claude_config.write_bytes(original)
+    before = claude_config.stat().st_mtime_ns
+    result = run([*claude, "apply", *claude_target], env=env)
+    assert result.returncode == 0, result.stderr
+    assert claude_config.read_bytes() == original
+    assert claude_config.stat().st_mtime_ns == before
+    result = run([*claude, "status", *claude_target], env=env)
+    assert result.returncode == 0 and not result.stdout, result.stderr
+
+    for invalid in (b"", b'{"projects":', b"{} {}", b"null", b'{"mcpServers": []}'):
+        claude_config.write_bytes(invalid)
+        result = run([*claude, "apply", *claude_target], env=env)
+        assert result.returncode != 0, invalid
+        assert claude_config.read_bytes() == invalid
+
     # Apply the shared Kilo and VS Code configs to a fresh home, then test an upgrade.
     kilo_home = base / "kilo-apply-home"
     kilo_home.mkdir()
@@ -255,4 +306,4 @@ printf 'installed\\n' >> "$HOME/npm-calls"
         assert run([hook], cwd=repo, input=f"refs/heads/main {local} refs/heads/main {remote}\n").returncode == 0
     assert run([hook], cwd=repo, input="malformed\n").returncode != 0
 
-print("PASS: launcher, private key storage, client renders, Kilo apply, staged and outgoing token checks")
+print("PASS: launcher, private key storage, client renders, Claude and Kilo apply, staged and outgoing token checks")

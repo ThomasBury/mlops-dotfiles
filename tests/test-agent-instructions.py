@@ -7,16 +7,21 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGETS = (".codex/AGENTS.md", ".config/opencode/AGENTS.md", ".config/kilo/AGENTS.md")
+TARGETS = (".codex/AGENTS.md", ".config/opencode/AGENTS.md", ".config/kilo/AGENTS.md", ".claude/CLAUDE.md")
 WORKFLOWS = ("oss-pr", "improve-prompt", "improve-plan", "improve-package-prompt", "review-project")
 WORKFLOW_SOURCES = {
     **{f".agents/skills/{name}/SKILL.md": ROOT / f"dot_agents/skills/{name}/SKILL.md"
        for name in WORKFLOWS},
+    **{f".claude/skills/{name}/SKILL.md": ROOT / f"dot_agents/skills/{name}/SKILL.md"
+       for name in WORKFLOWS},
     **{f".config/opencode/commands/{name}.md": ROOT / f"private_dot_config/opencode/commands/{name}.md"
        for name in WORKFLOWS},
 }
-UNRELATED = (".zshrc", ".agents/skills/local-only/SKILL.md", ".config/opencode/commands/local-only.md")
-shared = (ROOT / ".chezmoitemplates/AGENTS.md").read_text()
+UNRELATED = (
+    ".zshrc", ".agents/skills/local-only/SKILL.md", ".config/opencode/commands/local-only.md",
+    ".claude/skills/local-only/SKILL.md", ".claude/settings.json",
+)
+shared = (ROOT / ".chezmoitemplates/AGENTS.md").read_bytes()
 chezmoi = shutil.which("chezmoi")
 assert chezmoi, "chezmoi is required"
 
@@ -55,7 +60,7 @@ for existing in (False, True):
             if existing:
                 target.write_text("Previous local instructions\n")
         for target in targets:
-            assert run("cat", str(target)) == shared
+            assert run("cat", str(target)).encode() == shared
 
         managed = run("managed", "--path-style", "relative").splitlines()
         assert set(TARGETS) | WORKFLOW_SOURCES.keys() <= set(managed)
@@ -65,8 +70,7 @@ for existing in (False, True):
         paths = [str(target) for target in targets]
         run("apply", "--exclude", "scripts", "--force", *paths)
         for target in targets:
-            assert target.read_text() == shared
-            assert target.read_text().count(shared) == 1
+            assert target.read_bytes() == shared
         assert {p.relative_to(home).as_posix() for p in home.rglob("*") if p.is_file()} == set(TARGETS)
         before = [target.stat().st_mtime_ns for target in targets]
         run("apply", "--exclude", "scripts", *paths)
@@ -98,6 +102,6 @@ for existing in (False, True):
         assert not run("diff", *workflow_args)
         assert [target.stat().st_mtime_ns for target in workflow_targets] == before
         assert all((home / name).read_bytes() == b"Unrelated local file\n" for name in UNRELATED)
-        assert all(target.read_text() == shared for target in targets)
+        assert all(target.read_bytes() == shared for target in targets)
 
 print("PASS: shared instructions and workflows, absent/existing targets, preservation and repeat apply")

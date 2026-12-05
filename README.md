@@ -24,6 +24,7 @@ the shell.
   - [Ghostty theme](#ghostty-theme)
   - [Shared agent instructions](#shared-agent-instructions)
   - [Shared agent workflows](#shared-agent-workflows)
+  - [Activate Claude Code](#activate-claude-code)
   - [How installation works](#how-installation-works)
   - [How managed files work](#how-managed-files-work)
   - [Updating tools](#updating-tools)
@@ -59,10 +60,11 @@ your password while `apt` installs base packages. A cold install takes
 10–20 minutes or longer because mise downloads the full toolchain.
 
 VS Code extensions are skipped when `code` is absent, and the font install
-is skipped when `fc-cache` is absent. Install
-[Ghostty](https://ghostty.org/docs/install/binary) and
-[Codex CLI](https://developers.openai.com/codex/cli/) separately; both are
-prerequisites for their integrations.
+is skipped when `fc-cache` is absent. Install the clients separately to use
+their managed configuration. See the installation guides for
+[Ghostty](https://ghostty.org/docs/install/binary),
+[Codex CLI](https://developers.openai.com/codex/cli/), and
+[Claude Code](https://code.claude.com/docs/en/quickstart).
 
 If you install VS Code later, run `chezmoi apply` once `code` is on your
 `PATH`. Failed extension installs stop the apply; run it again to retry.
@@ -197,8 +199,8 @@ every push.
 
 ### Context7 setup
 
-Codex, OpenCode V2, Kilo CLI, the Kilo extension, and VS Code native MCP use
-`~/.local/bin/context7-mcp`. The launcher reads
+Codex, OpenCode V2, Kilo CLI, the Kilo extension, Claude Code, and VS Code
+native MCP use `~/.local/bin/context7-mcp`. The launcher reads
 `~/.config/context7/api-key` and passes the key through
 `CONTEXT7_API_KEY`. It adds mise's shims to `PATH`, so desktop clients can
 find Node without an interactive shell, and runs from your home directory
@@ -227,6 +229,11 @@ does not revoke it.
 The OpenCode, Kilo and Codex `modify_` templates update their Context7 entries.
 They preserve unrelated settings. Rendering accepts JSONC where supported,
 normalizes formatting and drops comments.
+Claude Code's template updates only the user-scoped `mcpServers.context7`
+entry in `~/.claude.json` and enforces owner-only access. It refuses invalid
+JSON and preserves the file's bytes when the entry already matches. Keep this
+file, Claude credentials and history, and any backups outside the checkout.
+See [Activate Claude Code](#activate-claude-code) for the targeted apply.
 The Kilo CLI and VS Code extension share `~/.config/kilo/kilo.jsonc`.
 Any legacy Kilo `mcp_settings.json` in VS Code's `globalStorage` is local
 editor state.
@@ -330,7 +337,7 @@ unnecessary.
 The root [AGENTS.md](AGENTS.md) gives instructions for working in this checkout.
 
 Edit [.chezmoitemplates/AGENTS.md](.chezmoitemplates/AGENTS.md) to change the
-engineering defaults for all three agents. Chezmoi's
+engineering defaults for the four agents. Chezmoi's
 [shared templates](https://www.chezmoi.io/user-guide/templating/) render the
 same text into these native instruction files:
 
@@ -339,10 +346,10 @@ same text into these native instruction files:
 | [Codex CLI/editor](https://developers.openai.com/codex/guides/agents-md/) | `~/.codex/AGENTS.md` |
 | [OpenCode V2 CLI/editor](https://opencode.ai/v2/docs/instructions) | `~/.config/opencode/AGENTS.md` |
 | [Kilo CLI/editor](https://kilo.ai/docs/customize/custom-instructions) | `~/.config/kilo/AGENTS.md` |
+| [Claude Code](https://code.claude.com/docs/en/memory) | `~/.claude/CLAUDE.md` |
 
-The three `AGENTS.md.tmpl` files only include that shared template; edit the
-shared text rather than the wrappers or installed copies. The template
-directory itself does not deploy into your home.
+The `AGENTS.md.tmpl` and `CLAUDE.md.tmpl` wrappers render the shared template.
+Make edits in `.chezmoitemplates/AGENTS.md`.
 
 Global instructions describe reusable preferences. Keep repository commands,
 architecture, and exceptions in that project's `AGENTS.md`. The shared text
@@ -350,35 +357,34 @@ explicitly defers to project conventions because agents load instructions in
 different orders. Stack defaults are conditional; they do not request tool
 installation or migration. CodeRabbit and unmanaged agents are outside this setup.
 
-To activate only these instructions, run the following from this repository.
+To activate only these instructions, run the following in Bash from this repository.
 First, back up existing destinations locally and preview the changes:
 
 ```bash
 agent_source="$PWD"
 agent_backup="$(mktemp -d "$HOME/agent-instructions-backup.XXXXXX")"
-for relative in .codex/AGENTS.md .config/opencode/AGENTS.md .config/kilo/AGENTS.md; do
-    if [ -f "$HOME/$relative" ]; then
-        mkdir -p "$agent_backup/$(dirname "$relative")"
-        cp -p "$HOME/$relative" "$agent_backup/$relative"
+agent_targets=(~/.codex/AGENTS.md ~/.config/opencode/AGENTS.md
+    ~/.config/kilo/AGENTS.md ~/.claude/CLAUDE.md)
+for target in "${agent_targets[@]}"; do
+    if [ -f "$target" ]; then
+        backup="$agent_backup/${target#"$HOME/"}"
+        mkdir -p "$(dirname "$backup")" && cp -p "$target" "$backup"
     fi
 done
 echo "Instruction backups: $agent_backup"
 chezmoi --source "$agent_source" --refresh-externals=never --no-pager diff \
-    --exclude scripts ~/.codex/AGENTS.md \
-    ~/.config/opencode/AGENTS.md ~/.config/kilo/AGENTS.md
+    --exclude scripts "${agent_targets[@]}"
 ```
 
-After reviewing the diff, apply those same three files and check for an empty
+After reviewing the diff, apply those same four files and check for an empty
 diff. These commands exclude scripts and disable external refresh:
 
 ```bash
-mkdir -p ~/.codex ~/.config/opencode ~/.config/kilo
+mkdir -p ~/.codex ~/.config/opencode ~/.config/kilo ~/.claude
 chezmoi --source "$agent_source" --refresh-externals=never apply \
-    --exclude scripts ~/.codex/AGENTS.md \
-    ~/.config/opencode/AGENTS.md ~/.config/kilo/AGENTS.md
+    --exclude scripts "${agent_targets[@]}"
 chezmoi --source "$agent_source" --refresh-externals=never --no-pager diff \
-    --exclude scripts ~/.codex/AGENTS.md \
-    ~/.config/opencode/AGENTS.md ~/.config/kilo/AGENTS.md
+    --exclude scripts "${agent_targets[@]}"
 ```
 
 Start a fresh session in each CLI and editor integration to load the files.
@@ -396,10 +402,12 @@ project exceptions. This setup uses the standard configuration locations.
 ### Shared agent workflows
 
 Edit the [shared skills](dot_agents/skills/) in one place. Codex and Kilo
-discover them in `~/.agents/skills/`. The [OpenCode wrappers](private_dot_config/opencode/commands/)
-load the same skills from the current conversation and pass along any arguments.
+discover them in `~/.agents/skills/`. Chezmoi renders them into
+`~/.claude/skills/<name>/SKILL.md` for Claude Code. The
+[OpenCode wrappers](private_dot_config/opencode/commands/) load the same
+skills from the current conversation and pass along any arguments.
 
-| Workflow | Codex example | OpenCode and Kilo example |
+| Workflow | Codex example | OpenCode, Kilo, and Claude Code example |
 | --- | --- | --- |
 | Deliver an OSS PR | `$oss-pr` | `/oss-pr` |
 | Release after maintainer merge | `$oss-pr release 42` | `/oss-pr release 42` |
@@ -409,7 +417,7 @@ load the same skills from the current conversation and pass along any arguments.
 | Review a project | `$review-project Focus on installation` | `/review-project Focus on installation` |
 
 To activate only these workflows, run the following in Bash from this repository.
-Back up any existing copies and preview the ten targets.
+Back up any existing copies and preview the fifteen targets.
 
 ```bash
 workflow_source="$PWD"
@@ -418,6 +426,7 @@ workflow_targets=()
 for name in oss-pr improve-prompt improve-plan improve-package-prompt review-project; do
     workflow_targets+=("$HOME/.agents/skills/$name/SKILL.md")
     workflow_targets+=("$HOME/.config/opencode/commands/$name.md")
+    workflow_targets+=("$HOME/.claude/skills/$name/SKILL.md")
 done
 for target in "${workflow_targets[@]}"; do
     if [ -e "$target" ] || [ -L "$target" ]; then
@@ -444,6 +453,64 @@ chezmoi --source "$workflow_source" --refresh-externals=never --no-pager diff \
     --exclude scripts "${workflow_targets[@]}"
 ```
 
+### Activate Claude Code
+
+For an existing checkout, apply just the seven Claude Code files. Close
+Claude Code first so it has finished writing `~/.claude.json`. Run this in
+Bash from the repository root to back up existing files privately and list
+the pending changes by path.
+
+```bash
+claude_source="$PWD"
+claude_targets=(~/.claude.json ~/.claude/CLAUDE.md)
+for name in oss-pr improve-prompt improve-plan improve-package-prompt review-project; do
+    claude_targets+=("$HOME/.claude/skills/$name/SKILL.md")
+done
+claude_backup="$(mktemp -d "$HOME/claude-code-backup.XXXXXX")"
+for target in "${claude_targets[@]}"; do
+    if [ -f "$target" ]; then
+        backup="$claude_backup/${target#"$HOME/"}"
+        mkdir -p "$(dirname "$backup")" && install -m 600 "$target" "$backup"
+    fi
+done
+echo "Claude Code backups in $claude_backup"
+chezmoi --source "$claude_source" --refresh-externals=never status \
+    --exclude scripts "${claude_targets[@]}"
+```
+
+Confirm the backup succeeded and review the listed paths. Apply in the same
+shell and check that the final `status` prints nothing.
+
+```bash
+for target in "${claude_targets[@]}"; do
+    mkdir -p "$(dirname "$target")"
+done
+chezmoi --source "$claude_source" --refresh-externals=never apply \
+    --exclude scripts "${claude_targets[@]}"
+chezmoi --source "$claude_source" --refresh-externals=never status \
+    --exclude scripts "${claude_targets[@]}"
+```
+
+Start `claude` in the project directory. Use `/memory` to check the loaded
+instructions, `/skills` to find the five shared skills, and `/mcp` to check the
+Context7 connection. Ask Claude to use Context7 to look up a library you know,
+such as how pytest's `tmp_path` fixture works.
+
+Claude Code 2.1.337 can load a project's `AGENTS.md` directly. If the project
+already uses `CLAUDE.md`, add `@AGENTS.md` to it when both files should apply.
+Check `/memory` before generating a new instruction file.
+[Project instruction loading](https://code.claude.com/docs/en/memory#agentsmd)
+
+Use `claude --permission-mode plan` when you want to review the plan before
+edits, or `claude --permission-mode default` when you want to approve actions
+that require permission. Give Claude a check it can run, such as a specific
+failing test. Use `/clear` when switching tasks and `/usage` to check limits.
+In a long session, use `/compact keep the decisions and failing tests`.
+`claude --effort high` raises reasoning effort for one launch.
+[Permission modes](https://code.claude.com/docs/en/permission-modes) ·
+[Commands](https://code.claude.com/docs/en/commands) ·
+[CLI reference](https://code.claude.com/docs/en/cli-reference)
+
 ### How installation works
 
 The install command performs these steps in order:
@@ -462,7 +529,8 @@ The install command performs these steps in order:
 7. Leaves the files ready for `exec zsh`. To make Zsh your login shell, run
    `chsh -s "$(command -v zsh)"`, then sign out and back in.
 
-The bootstrap configures VS Code, Ghostty and Codex but does not install them.
+Install VS Code, Ghostty, Codex, and Claude Code separately to use their
+bootstrap-managed configuration.
 
 ### How managed files work
 
@@ -573,6 +641,7 @@ python3 tests/test-installers.py
 CI runs all three checks. The agent delivery check covers fresh and existing
 instruction and workflow files, unrelated file preservation, template
 exclusion, and an empty diff after a second targeted apply.
+The Context7 check also verifies Claude's private JSON merge and repeat apply.
 The installer check covers prerequisites, optional editor detection,
 installation failure and retry, and repeated applies.
 
@@ -648,6 +717,8 @@ Font. Delete those by hand only if you want a clean slate.
 .chezmoiexternal.toml                 # pinned Oh My Zsh and plugin archives
 .chezmoiignore                        # repo docs + ~/.aws, ~/.azure excluded
 dot_agents/skills/                    # shared agent workflows
+dot_claude/                           # Claude Code instruction and skill wrappers
+modify_private_dot_claude.json        # user-scoped Context7 entry
 dot_zshrc                             # → ~/.zshrc
 dot_gitconfig.tmpl                    # → ~/.gitconfig (identity from .data)
 dot_vscode/argv.json.tmpl             # → ~/.vscode/argv.json

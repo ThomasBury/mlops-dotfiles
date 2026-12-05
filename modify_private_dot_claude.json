@@ -1,0 +1,22 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $original := .chezmoi.stdin -}}
+{{- $config := dict -}}
+{{- if or $original (stat (joinPath .chezmoi.destDir ".claude.json")) -}}
+{{-   $config = fromJson $original -}}
+{{- end -}}
+{{- if not (kindIs "map" $config) -}}
+{{-   fail "Expected a JSON object in .claude.json" -}}
+{{- end -}}
+{{- $servers := dict -}}
+{{- if hasKey $config "mcpServers" -}}
+{{-   $servers = get $config "mcpServers" -}}
+{{-   if not (kindIs "map" $servers) -}}
+{{-     fail "Expected a JSON object at mcpServers in .claude.json" -}}
+{{-   end -}}
+{{- end -}}
+{{- $context7 := dict "type" "stdio" "command" (joinPath .chezmoi.homeDir ".local/bin/context7-mcp") "args" (list) "env" (dict) -}}
+{{- if deepEqual (get $servers "context7") $context7 -}}
+{{-   $original -}}
+{{- else -}}
+{{-   setValueAtPath "mcpServers.context7" $context7 $config | mustToPrettyJson }}
+{{ end -}}

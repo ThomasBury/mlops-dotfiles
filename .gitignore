@@ -10,3 +10,8 @@
 **/private_context7/
 .kilo
 **/node_modules/
+
+# Keep accidental copies of Claude Code local state out of the checkout.
+/.claude/
+/.claude.json*
+/claude-code-backup.*/
