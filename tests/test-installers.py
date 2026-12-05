@@ -58,6 +58,22 @@ with tempfile.TemporaryDirectory() as directory:
         "apt-get update", "apt-get install -y libatomic1",
     ]
 
+    # A missing mise is fetched at the pinned version and must match its checksum.
+    mise.unlink()
+    (bins / "curl").unlink()
+    fake("curl", '''printf '%s\\n' "$*" >> "$HOME/curl-calls"
+while [ "$#" -gt 0 ]; do [ "$1" = -o ] && printf 'tampered' > "$2"; shift; done
+''')
+    for command in ("uname", "mktemp", "sha256sum", "tar", "install", "rm"):
+        (bins / command).symlink_to(shutil.which(command))
+    result = subprocess.run(["/bin/bash"], input=rendered.stdout, env=env,
+                            capture_output=True, text=True)
+    assert result.returncode != 0 and "FAILED" in result.stdout + result.stderr, result
+    assert not mise.exists()
+    assert "/releases/download/v" in (home / "curl-calls").read_text()
+    mise.write_text("#!/bin/sh\nexit 0\n")
+    mise.chmod(0o755)
+
     # Git finds gh through mise's shims without an activated shell.
     gitconfig = run("cat", str(home / ".gitconfig"))
     assert gitconfig.returncode == 0, gitconfig.stderr

@@ -8,6 +8,8 @@ on:
       - '.chezmoiexternal.toml'
       - '.chezmoi.toml.tmpl'
       - 'dot_zshrc'
+      - 'dot_gitconfig.tmpl'
+      - '**/modify_*'
       - 'private_dot_config/mise/**'
       - 'dot_local/bin/executable_context7-mcp'
       - 'dot_local/share/context7-mcp/**'
