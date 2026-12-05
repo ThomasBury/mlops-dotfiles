@@ -58,6 +58,22 @@ with tempfile.TemporaryDirectory() as directory:
         "apt-get update", "apt-get install -y libatomic1",
     ]
 
+    # Git finds gh through mise's shims without an activated shell.
+    gitconfig = run("cat", str(home / ".gitconfig"))
+    assert gitconfig.returncode == 0, gitconfig.stderr
+    (home / ".gitconfig").write_text(gitconfig.stdout)
+    shim = home / ".local/share/mise/shims/gh"
+    shim.parent.mkdir(parents=True)
+    shim.write_text('#!/bin/sh\n[ "$*" = "auth git-credential get" ] && '
+                    'printf "username=shim\\npassword=dummy\\n"\n')
+    shim.chmod(0o755)
+    result = subprocess.run(
+        [shutil.which("git"), "credential", "fill"], input="protocol=https\nhost=example.invalid\n\n",
+        env={**env, "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_NOSYSTEM": "1"},
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0 and "username=shim" in result.stdout, result.stderr
+
     source = base / "source"
     source.mkdir()
     installer = "run_onchange_after_30-vscode-extensions.sh.tmpl"
