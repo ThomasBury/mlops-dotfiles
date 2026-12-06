@@ -416,9 +416,21 @@ skills from the current conversation and pass along any arguments.
 | Improve the plan in this conversation | `$improve-plan` | `/improve-plan` |
 | Improve a package request | `$improve-package-prompt Clarify the export API` | `/improve-package-prompt Clarify the export API` |
 | Review a project | `$review-project Focus on installation` | `/review-project Focus on installation` |
+| Validate an implementation plan | `$quality-first-implementation plan` | `/quality-first-implementation plan` (Claude Code) |
+| Implement one approved milestone | `$quality-first-implementation M01` | `/quality-first-implementation M01` (Claude Code) |
+| Implement a milestone with balanced usage | `$token-efficient-implementation M01` | `/token-efficient-implementation M01` (Claude Code) |
+
+The two implementation skills run only when invoked explicitly and pair Claude
+Code with Codex for independent tests and review, so they have no OpenCode
+wrappers. `token-efficient-implementation` keeps the same gates but lets the
+host choose model and effort per step to balance quality against usage. It
+has its own `SKILL.md` and renders every other file from
+`quality-first-implementation`, so edit the shared references there. The
+`references/` files are delivered with each `SKILL.md`; the Codex-only
+`agents/openai.yaml` stays in `~/.agents/skills/`.
 
 To activate only these workflows, run the following in Bash from this repository.
-Back up any existing copies and preview the fifteen targets.
+Back up any existing copies and preview the twenty-nine targets.
 
 ```bash
 workflow_source="$PWD"
@@ -428,6 +440,13 @@ for name in oss-pr improve-prompt improve-plan improve-package-prompt review-pro
     workflow_targets+=("$HOME/.agents/skills/$name/SKILL.md")
     workflow_targets+=("$HOME/.config/opencode/commands/$name.md")
     workflow_targets+=("$HOME/.claude/skills/$name/SKILL.md")
+done
+for skill in quality-first-implementation token-efficient-implementation; do
+    for file in SKILL.md references/reviewer-brief.md references/milestone-record.md; do
+        workflow_targets+=("$HOME/.agents/skills/$skill/$file")
+        workflow_targets+=("$HOME/.claude/skills/$skill/$file")
+    done
+    workflow_targets+=("$HOME/.agents/skills/$skill/agents/openai.yaml")
 done
 for target in "${workflow_targets[@]}"; do
     if [ -e "$target" ] || [ -L "$target" ]; then
@@ -456,7 +475,7 @@ chezmoi --source "$workflow_source" --refresh-externals=never --no-pager diff \
 
 ### Activate Claude Code
 
-For an existing checkout, apply just the seven Claude Code files. Close
+For an existing checkout, apply just the thirteen Claude Code files. Close
 Claude Code first so it has finished writing `~/.claude.json`. Run this in
 Bash from the repository root to back up existing files privately and list
 the pending changes by path.
@@ -466,6 +485,11 @@ claude_source="$PWD"
 claude_targets=(~/.claude.json ~/.claude/CLAUDE.md)
 for name in oss-pr improve-prompt improve-plan improve-package-prompt review-project; do
     claude_targets+=("$HOME/.claude/skills/$name/SKILL.md")
+done
+for skill in quality-first-implementation token-efficient-implementation; do
+    for file in SKILL.md references/reviewer-brief.md references/milestone-record.md; do
+        claude_targets+=("$HOME/.claude/skills/$skill/$file")
+    done
 done
 claude_backup="$(mktemp -d "$HOME/claude-code-backup.XXXXXX")"
 for target in "${claude_targets[@]}"; do
@@ -493,7 +517,7 @@ chezmoi --source "$claude_source" --refresh-externals=never status \
 ```
 
 Start `claude` in the project directory. Use `/memory` to check the loaded
-instructions, `/skills` to find the five shared skills, and `/mcp` to check the
+instructions, `/skills` to find the seven shared skills, and `/mcp` to check the
 Context7 connection. Ask Claude to use Context7 to look up a library you know,
 such as how pytest's `tmp_path` fixture works.
 

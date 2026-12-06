@@ -17,6 +17,23 @@ WORKFLOW_SOURCES = {
     **{f".config/opencode/commands/{name}.md": ROOT / f"private_dot_config/opencode/commands/{name}.md"
        for name in WORKFLOWS},
 }
+# Explicit-only Claude Code/Codex skills with bundled references. The
+# token-efficient variant has its own SKILL.md and reuses every other file of
+# the quality-first skill; the Codex policy file is not delivered to Claude Code.
+IMPLEMENTATION = ("quality-first-implementation", "token-efficient-implementation")
+IMPLEMENTATION_FILES = ("SKILL.md", "references/reviewer-brief.md", "references/milestone-record.md")
+
+
+def implementation_source(skill, name):
+    owner = skill if name == "SKILL.md" else IMPLEMENTATION[0]
+    return ROOT / f"dot_agents/skills/{owner}/{name}"
+
+
+for skill in IMPLEMENTATION:
+    for name in (*IMPLEMENTATION_FILES, "agents/openai.yaml"):
+        WORKFLOW_SOURCES[f".agents/skills/{skill}/{name}"] = implementation_source(skill, name)
+    for name in IMPLEMENTATION_FILES:
+        WORKFLOW_SOURCES[f".claude/skills/{skill}/{name}"] = implementation_source(skill, name)
 UNRELATED = (
     ".zshrc", ".agents/skills/local-only/SKILL.md", ".config/opencode/commands/local-only.md",
     ".claude/skills/local-only/SKILL.md", ".claude/settings.json",
