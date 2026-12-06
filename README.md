@@ -743,6 +743,8 @@ Font. Delete those by hand only if you want a clean slate.
 .chezmoiignore                        # repo docs + ~/.aws, ~/.azure excluded
 dot_agents/skills/                    # shared agent workflows
 dot_claude/                           # Claude Code instruction and skill wrappers
+dot_claude/executable_statusline.sh   # → ~/.claude/statusline.sh (status line)
+dot_claude/modify_settings.json       # sets only statusLine in ~/.claude/settings.json
 modify_private_dot_claude.json        # user-scoped Context7 entry
 dot_zshrc                             # → ~/.zshrc
 dot_gitconfig.tmpl                    # → ~/.gitconfig (identity from .data)

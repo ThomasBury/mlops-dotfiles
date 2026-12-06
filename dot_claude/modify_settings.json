@@ -1,0 +1,15 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $original := .chezmoi.stdin -}}
+{{- $config := dict -}}
+{{- if $original -}}
+{{-   $config = fromJson $original -}}
+{{- end -}}
+{{- if not (kindIs "map" $config) -}}
+{{-   fail "Expected a JSON object in .claude/settings.json" -}}
+{{- end -}}
+{{- $statusLine := dict "type" "command" "command" (joinPath .chezmoi.homeDir ".claude/statusline.sh") -}}
+{{- if deepEqual (get $config "statusLine") $statusLine -}}
+{{-   $original -}}
+{{- else -}}
+{{-   setValueAtPath "statusLine" $statusLine $config | mustToPrettyJson }}
+{{ end -}}
