@@ -17,7 +17,7 @@ PR unit: M01 (or M01+M02)
 - Host model and effort; reviewer model and effort:
 - Checks run (command → exit code):
 - Pre-existing failures:
-- Review rounds (output file → summary):
+- Review rounds (reviewed SHA → output file → summary):
 - Findings and dispositions (confirmed / rejected with evidence / deferred):
 - Approved deviations from the plan:
 - Residual risks and blockers:
