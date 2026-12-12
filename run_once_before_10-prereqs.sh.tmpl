@@ -67,21 +67,21 @@ mkdir -p "$HOME/.local/bin"
 # Pinned like the toolchain in mise.lock. Bump the version and platform
 # checksums together from the release's SHASUMS256.txt. Existing installs
 # are left alone; update them with `mise self-update`.
-MISE_VERSION="v2026.12.3"
+MISE_VERSION="v2026.12.6"
 
 if [[ ! -x "$HOME/.local/bin/mise" ]]; then
     case "$(uname -m)" in
         x86_64)
             mise_platform="linux-x64"
-            mise_sha256="6bf81f3b5697e84af967aa94ebce9cc848ef5f1975216f19c1f211c6f476a172"
+            mise_sha256="073b574ef96a105ce36b0a7cfd714f5f2030b4da6639a5189e08cf95d32377a8"
             ;;
         aarch64 | arm64)
             mise_platform="linux-arm64"
-            mise_sha256="a6233fc2a0bec749f10c578c565c1c5a6418b34e905724b671288f69ab3dd21d"
+            mise_sha256="b9feb492d97f0005cb26c6f3be4a7f217cd14937be6d3eae1214254e1cf2a8b6"
             ;;
         armv7l)
             mise_platform="linux-armv7"
-            mise_sha256="566f551f63c4dde7b7be7ef7d906d04d697cd3341f5c3fe0d63287235058178e"
+            mise_sha256="a45176c2fee8e367e176190d686b0267f816c2d302252620bb43c5a77f237765"
             ;;
         *)
             echo "prereqs: unsupported architecture $(uname -m) for mise" >&2
