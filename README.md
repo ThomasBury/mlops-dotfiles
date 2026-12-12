@@ -206,7 +206,7 @@ native MCP use `~/.local/bin/context7-mcp`. The launcher reads
 `CONTEXT7_API_KEY`. It adds mise's shims to `PATH`, so desktop clients can
 find Node without an interactive shell, and runs from your home directory
 so workspace settings do not select its runtime. The MCP package is pinned
-to `4.1.1`; its dependency tree is recorded in a committed npm lockfile.
+to `4.9.9`; its dependency tree is recorded in a committed npm lockfile.
 The setup installs it with `npm ci` under `~/.local/share/context7-mcp`.
 Only the package manifest and lockfile are managed; `node_modules` stays local.
 
@@ -584,6 +584,25 @@ The Codex configuration template defaults to **Approve for me** with the
 respects existing selections including named permission profiles, and removes
 the obsolete `personality = "pragmatic"` setting. Project trust stays local.
 
+The implementation skills have the other provider review the work, so Claude
+calls `codex exec` and Codex calls `claude -p`. Both send repository content to
+the other company. Two managed allow rules let those calls through without a
+prompt: `~/.codex/rules/cross-provider-review.rules` for `claude -p` in plan or
+acceptEdits mode, and `permissions.allow` entries in `~/.claude/settings.json`
+for `codex exec` in the read-only or workspace-write sandbox. Without them,
+Codex's automatic reviewer refuses the call as data leaving the machine.
+Deny rules in the same settings block `codex exec` options that would widen
+its sandbox. Codex rules match only a command's prefix, so options added after
+`claude -p --permission-mode plan` are not checked.
+
+To require approval for each call instead, delete
+`dot_codex/rules/cross-provider-review.rules` and the `codex exec` entries in
+`dot_claude/modify_settings.json` from the source, then remove
+`~/.codex/rules/cross-provider-review.rules` and the matching
+`permissions.allow` and `permissions.deny` entries from
+`~/.claude/settings.json`. Removing only the installed copies does not last:
+`chezmoi apply` adds them back.
+
 Starship uses its defaults until you add `~/.config/starship.toml`, which it
 reads automatically.
 
@@ -744,7 +763,7 @@ Font. Delete those by hand only if you want a clean slate.
 dot_agents/skills/                    # shared agent workflows
 dot_claude/                           # Claude Code instruction and skill wrappers
 dot_claude/executable_statusline.sh   # → ~/.claude/statusline.sh (status line)
-dot_claude/modify_settings.json       # sets only statusLine in ~/.claude/settings.json
+dot_claude/modify_settings.json       # statusLine + `codex exec` allow rules in ~/.claude/settings.json
 modify_private_dot_claude.json        # user-scoped Context7 entry
 dot_zshrc                             # → ~/.zshrc
 dot_gitconfig.tmpl                    # → ~/.gitconfig (identity from .data)
@@ -764,6 +783,7 @@ dot_local/bin/executable_context7-mcp # → ~/.local/bin/context7-mcp
 dot_local/share/context7-mcp/         # managed package.json and package-lock.json
 dot_codex/AGENTS.md.tmpl              # → ~/.codex/AGENTS.md
 dot_codex/modify_private_config.toml  # Codex approval defaults and Context7
+dot_codex/rules/cross-provider-review.rules  # lets Codex call `claude -p` for reviews
 scripts/set-context7-key.py           # hidden prompt; writes only outside the repo
 scripts/check-context7-secrets.py     # local Git hook check
 .githooks/{pre-commit,pre-push}       # enabled with core.hooksPath

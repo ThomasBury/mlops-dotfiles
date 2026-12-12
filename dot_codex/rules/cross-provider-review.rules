@@ -1,0 +1,14 @@
+# Lets the quality-first and token-efficient implementation skills call Claude
+# from a Codex host. These commands send repository content to Anthropic; the
+# maintainer authorizes that by managing this file. A matching command runs
+# outside the Codex sandbox without automatic review.
+prefix_rule(
+    pattern=["claude", "-p", "--permission-mode", "plan"],
+    decision="allow",
+    justification="Read-only cross-provider review by Claude",
+)
+prefix_rule(
+    pattern=["claude", "-p", "--permission-mode", "acceptEdits"],
+    decision="allow",
+    justification="Claude writes frozen acceptance tests in the working tree",
+)

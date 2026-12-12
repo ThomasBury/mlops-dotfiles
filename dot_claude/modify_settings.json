@@ -7,9 +7,33 @@
 {{- if not (kindIs "map" $config) -}}
 {{-   fail "Expected a JSON object in .claude/settings.json" -}}
 {{- end -}}
+{{- $changed := false -}}
 {{- $statusLine := dict "type" "command" "command" (joinPath .chezmoi.homeDir ".claude/statusline.sh") -}}
-{{- if deepEqual (get $config "statusLine") $statusLine -}}
+{{- if not (deepEqual (get $config "statusLine") $statusLine) -}}
+{{-   $config = setValueAtPath "statusLine" $statusLine $config -}}
+{{-   $changed = true -}}
+{{- end -}}
+{{- /* Cross-provider review: the implementation skills run Codex from a Claude host. */ -}}
+{{- /* Deny rules win over allow rules: block options that would widen the sandbox. */ -}}
+{{- $rules := dict
+      "allow" (list "Bash(codex exec -s read-only:*)" "Bash(codex exec -s workspace-write:*)")
+      "deny" (list "Bash(codex exec *danger-full-access*)" "Bash(codex exec *--dangerously-*)" "Bash(codex exec *--approve-for-me*)" "Bash(codex exec *--trust*)" "Bash(codex exec *--add-dir*)" "Bash(codex exec *sandbox_mode*)") -}}
+{{- $permissions := get $config "permissions" -}}
+{{- if not (kindIs "map" $permissions) -}}
+{{-   $permissions = dict -}}
+{{- end -}}
+{{- range $kind := list "allow" "deny" -}}
+{{-   $current := get $permissions $kind | default list -}}
+{{-   range get $rules $kind -}}
+{{-     if not (has . $current) -}}
+{{-       $current = append $current . -}}
+{{-       $changed = true -}}
+{{-     end -}}
+{{-   end -}}
+{{-   $permissions = set $permissions $kind $current -}}
+{{- end -}}
+{{- if not $changed -}}
 {{-   $original -}}
 {{- else -}}
-{{-   setValueAtPath "statusLine" $statusLine $config | mustToPrettyJson }}
+{{-   setValueAtPath "permissions" $permissions $config | mustToPrettyJson }}
 {{ end -}}
