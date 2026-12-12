@@ -623,7 +623,7 @@ Where to make each change:
 | Shell aliases, plugins, bindings | `dot_zshrc` | `chezmoi apply`, commit |
 | Git identity and machine values | `chezmoi edit-config` | `chezmoi apply` |
 | Machine-only settings | `~/.zshrc.local` / `~/.gitconfig.local` | Reload the shell |
-| Tool versions | `private_dot_config/mise/config.toml` (see [Updating tools](#updating-tools)) | `mise upgrade --local`, `chezmoi apply`, commit |
+| Tool versions | `private_dot_config/mise/config.toml` (see [Updating tools](#updating-tools)) | `mise upgrade --global`, copy the lock back, commit |
 | VS Code settings and MCP | `private_dot_config/Code/User/` | `chezmoi apply`, commit |
 | VS Code extensions | `EXTENSIONS` in `run_onchange_after_30-vscode-extensions.sh.tmpl` | `chezmoi apply` |
 | Ghostty config | `private_dot_config/ghostty/config` | `chezmoi apply`, commit |
@@ -632,12 +632,13 @@ Where to make each change:
 ### Updating tools
 
 CLI versions live in `mise.lock` and install with
-`mise install --locked`. Azure CLI also has a Python dependency lock under
-`private_dot_config/mise/dot_mise/locks/azure/`. Keep the generated dependency
-files with `mise.lock` when updating Azure CLI. Run
-`mise lock --global --bump azure` against the applied mise config, then copy
-the updated `mise.lock` and the referenced `.mise/locks/azure/` directory back
-to the managed source paths. Oh My Zsh and its three plugins come from
+`mise install --locked`. Azure CLI also has a Python dependency lock, a
+sidecar under `private_dot_config/mise/locks/azure/`. Upgrade the applied
+global config, then copy `mise.lock` and `locks/` back to the source. Running
+mise in the source directory instead treats it as a project and writes the
+sidecars under `.mise/locks/`. The installed lockfile then no longer matches,
+and the next `mise install` rewrites it, so `chezmoi apply` reports that it
+changed. Oh My Zsh and its three plugins come from
 commit-specific archives with checksums in `.chezmoiexternal.toml`.
 
 Python development tools such as ruff, ty, pytest, and IPython are not pinned
@@ -646,11 +647,14 @@ globally. Their versions belong to each project, where `uv` reads
 stable user-level shim with `uv tool install ruff`.
 
 ```bash
-# CLI tools (mise upgrade also updates the existing mise.lock)
-cd "$(chezmoi source-path)/private_dot_config/mise"
-mise upgrade --local
-chezmoi apply
-# commit the changed config.toml / mise.lock
+# CLI tools: upgrade the applied global config, then copy the lock back
+src="$(chezmoi source-path)/private_dot_config/mise"
+chezmoi apply ~/.config/mise
+(cd ~ && mise upgrade --global)  # install and refresh ~/.config/mise/mise.lock
+chezmoi re-add ~/.config/mise/mise.lock
+rm -rf "$src/locks" && cp -r ~/.config/mise/locks "$src/locks"
+mise lock --sidecars --global    # delete copied versions it does not list
+# commit config.toml, mise.lock and locks/ together
 
 # Oh My Zsh and Zsh plugins (review new commits and update URLs and checksums)
 $EDITOR "$(chezmoi source-path)/.chezmoiexternal.toml"

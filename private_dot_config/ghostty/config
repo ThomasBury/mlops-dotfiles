@@ -1,4 +1,7 @@
 # Ghostty terminal configuration
 # Font installed by run_onchange_after_40-nerd-font.sh.
 font-family = "JetBrainsMono Nerd Font"
+
+# Native Ghostty theme. Sets background + foreground + all 16 ANSI colors,
+# which is what overrides the Ubuntu Yaru-magenta GTK window tint (#300A24).
 theme = Gruvbox Material Dark
