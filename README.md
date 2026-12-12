@@ -206,7 +206,7 @@ native MCP use `~/.local/bin/context7-mcp`. The launcher reads
 `CONTEXT7_API_KEY`. It adds mise's shims to `PATH`, so desktop clients can
 find Node without an interactive shell, and runs from your home directory
 so workspace settings do not select its runtime. The MCP package is pinned
-to `4.1.1`; its dependency tree is recorded in a committed npm lockfile.
+to `4.9.9`; its dependency tree is recorded in a committed npm lockfile.
 The setup installs it with `npm ci` under `~/.local/share/context7-mcp`.
 Only the package manifest and lockfile are managed; `node_modules` stays local.
 
