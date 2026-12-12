@@ -27,11 +27,14 @@ So adoption is: fork, swap the repo path, answer two prompts.
 3. Trim the toolchain to what you use:
 
    ```bash
-   cd ~/.local/share/chezmoi/private_dot_config/mise
-   $EDITOR config.toml      # keep only your tools
-   mise upgrade --local     # refresh source tool versions and its lockfile
-   chezmoi apply
-   git add -A && git commit -m "chore: trim toolchain to my needs"
+   src="$(chezmoi source-path)/private_dot_config/mise"
+   $EDITOR "$src/config.toml"  # keep only your tools
+   chezmoi apply ~/.config/mise
+   (cd ~ && mise upgrade --global)  # install and refresh ~/.config/mise/mise.lock
+   chezmoi re-add ~/.config/mise/mise.lock
+   rm -rf "$src/locks" && cp -r ~/.config/mise/locks "$src/locks"
+   mise lock --sidecars --global    # delete copied versions it does not list
+   git -C "$src" add -A . && git -C "$src" commit -m "chore: trim toolchain to my needs"
    ```
 
 ## Make a change
@@ -41,11 +44,14 @@ Use the README workflow for [making a shared change](README.md#make-a-shared-cha
 ## Add or bump a tool
 
 ```bash
-cd ~/.local/share/chezmoi/private_dot_config/mise
-$EDITOR config.toml      # add or change the tool line
-mise upgrade --local    # install source tools and refresh their lockfile
-chezmoi apply            # re-installs via the onchange script
-git add -A && git commit -m "feat: add some-tool"
+src="$(chezmoi source-path)/private_dot_config/mise"
+$EDITOR "$src/config.toml"  # add or change the tool line
+chezmoi apply ~/.config/mise
+(cd ~ && mise upgrade --global)  # install and refresh ~/.config/mise/mise.lock
+chezmoi re-add ~/.config/mise/mise.lock
+rm -rf "$src/locks" && cp -r ~/.config/mise/locks "$src/locks"
+mise lock --sidecars --global    # delete copied versions it does not list
+git -C "$src" add -A . && git -C "$src" commit -m "feat: add some-tool"
 ```
 
 ## Test before you push

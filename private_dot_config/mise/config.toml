@@ -2,11 +2,10 @@
 # Global mise tool configuration
 #
 # User-level development CLI toolchain. Versions are pinned in mise.lock
-# (committed to this repository); bump deliberately with:
-#
-#   cd <chezmoi source>/private_dot_config/mise
-#   mise upgrade --local  # upgrade source tools and refresh their lockfile
-#   chezmoi apply
+# (committed to this repository); bump deliberately by upgrading the applied
+# global config and copying the lockfile and dependency sidecars back (see
+# "Updating tools" in the README). Do not run mise upgrade in the source
+# directory: there mise writes sidecars under .mise/locks instead of locks.
 #
 # Project-specific toolchains belong in each project's own mise.toml and
 # override these workstation defaults.

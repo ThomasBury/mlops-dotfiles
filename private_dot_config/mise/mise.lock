@@ -77,7 +77,7 @@ url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.7.pkg"
 version = "2.94.1"
 backend = "pypi:azure-cli"
 specifiers = ["latest"]
-uv = { path = ".mise/locks/azure/2.94.1~a837e014", digest = "sha256:652ccf2a6245f0eb28a1c8dc1de52ce71dc0996ca0157e149a1cee2ccdc98124" }
+uv = { path = "locks/azure/2.94.1~a837e014", digest = "sha256:652ccf2a6245f0eb28a1c8dc1de52ce71dc0996ca0157e149a1cee2ccdc98124" }
 
 [tools.azure.options]
 dependency_prereleases = "allow"
