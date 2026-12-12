@@ -7,9 +7,26 @@
 {{- if not (kindIs "map" $config) -}}
 {{-   fail "Expected a JSON object in .claude/settings.json" -}}
 {{- end -}}
+{{- $changed := false -}}
 {{- $statusLine := dict "type" "command" "command" (joinPath .chezmoi.homeDir ".claude/statusline.sh") -}}
-{{- if deepEqual (get $config "statusLine") $statusLine -}}
+{{- if not (deepEqual (get $config "statusLine") $statusLine) -}}
+{{-   $config = setValueAtPath "statusLine" $statusLine $config -}}
+{{-   $changed = true -}}
+{{- end -}}
+{{- /* Cross-provider review: the implementation skills run Codex from a Claude host. */ -}}
+{{- $allow := list -}}
+{{- $permissions := get $config "permissions" -}}
+{{- if kindIs "map" $permissions -}}
+{{-   $allow = get $permissions "allow" | default list -}}
+{{- end -}}
+{{- range list "Bash(codex exec -s read-only:*)" "Bash(codex exec -s workspace-write:*)" -}}
+{{-   if not (has . $allow) -}}
+{{-     $allow = append $allow . -}}
+{{-     $changed = true -}}
+{{-   end -}}
+{{- end -}}
+{{- if not $changed -}}
 {{-   $original -}}
 {{- else -}}
-{{-   setValueAtPath "statusLine" $statusLine $config | mustToPrettyJson }}
+{{-   setValueAtPath "permissions.allow" $allow $config | mustToPrettyJson }}
 {{ end -}}

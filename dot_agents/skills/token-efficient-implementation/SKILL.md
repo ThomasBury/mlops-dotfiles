@@ -15,6 +15,17 @@ Goal: the simplest correct, maintainable implementation of an approved milestone
 - **Other provider**: the other CLI, used for the plan challenge, acceptance-test design and review. Claude host → `codex exec`. Codex host → `claude -p`.
 - **Maintainer**: approves plan changes and PRs. Nothing merges, deploys or force-pushes without them.
 
+## Calling the other provider
+
+Each call sends repository content to the other company. The maintainer authorizes this through the allow rules the dotfiles install: `~/.codex/rules/cross-provider-review.rules` on a Codex host, `permissions.allow` in `~/.claude/settings.json` on a Claude host. Use exactly these command shapes so the rules match and neither the sandbox nor automatic review blocks the call:
+
+| Purpose | From a Claude host | From a Codex host |
+| --- | --- | --- |
+| Read-only: plan challenge, review | `codex exec -s read-only [-m <model>] -c model_reasoning_effort=<effort> -o <output file> "<prompt>"` | `claude -p --permission-mode plan --effort <effort> [--model <alias>] --allowedTools "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" -- "<prompt>"` |
+| Writes files: acceptance tests | `codex exec -s workspace-write [-m <model>] -c model_reasoning_effort=<effort> -o <output file> "<prompt>"` | `claude -p --permission-mode acceptEdits --effort <effort> [--model <alias>] -- "<prompt>"` |
+
+Pass the prompt as one quoted argument. Include the text the step names, such as the reviewer brief, and refer to repository files by path instead of pasting their contents. Do not add `<`, `>`, `$(...)`, a `VAR=value` prefix or a pipe: Codex does not check such commands against its rules. On a Codex host, save the reviewer's output from the command's stdout. If a call is still blocked, stop and ask the maintainer; do not reword the request to get past the block.
+
 ## Plan file
 
 The plan file is the single versioned source of approved requirements. Find it in this order:
@@ -75,14 +86,7 @@ Subagents start cold and re-read the code. Delegate only self-contained tasks wi
 2. **Freeze acceptance tests (medium/high).** The other provider writes them from the plan file and the public interface only, in a fresh session, with no implementation and no host commentary. Tests target public behaviour, not internals. Run them on the base: tests for new or corrected behaviour must fail because that behaviour is missing, and tests for behaviour the milestone must preserve (for example in a refactor) must pass. If they fail because they target a name or signature the plan never specified, fix the plan, not the test. Commit them on their own and record the SHA. From then on they are frozen: `git diff <tests-sha> -- <acceptance test paths>` must stay empty. Changing them requires a stated reason and maintainer approval.
 3. **Implement.** Make the smallest change that meets the criteria, with unit and regression tests and the documentation it needs. Add no unrelated refactoring, and no new dependency without justification. Search before reading whole files, and while iterating, run only the tests the change affects.
 4. **Verify.** Run the real checks and the acceptance tests yourself, once the change is complete, and record commands and exit codes. Keep only failures and summaries in context. An agent's statement that tests pass is not evidence.
-5. **Independent review.** Commit the work first, then record the commit as the reviewed SHA: the reviewer sees committed history only, and uncommitted or untracked changes would go unreviewed. The other provider runs read-only in a fresh session. Its prompt is [references/reviewer-brief.md](references/reviewer-brief.md) plus the plan path, milestone ID and base SHA, and nothing else: no summary of what you did, no hints about where to look, no earlier reviewers' conclusions. From a Claude host:
-
-   ```bash
-   codex exec -s read-only [-m <model>] -c model_reasoning_effort=<effort> \
-     -o "/tmp/<repo>-<milestone>-review-<n>.md" - < "/tmp/<repo>-<milestone>-prompt.md"
-   ```
-
-   From a Codex host: `claude -p` with read-only permissions (plan mode, or only Read/Grep/Glob tools), `--effort <effort>` and, where the tier allows a smaller model, `--model <alias>`. This needs approval to run with network access.
+5. **Independent review.** Commit the work first, then record the commit as the reviewed SHA: the reviewer sees committed history only, and uncommitted or untracked changes would go unreviewed. The other provider runs read-only in a fresh session. Its prompt is [references/reviewer-brief.md](references/reviewer-brief.md) plus the plan path, milestone ID and base SHA, and nothing else: no summary of what you did, no hints about where to look, no earlier reviewers' conclusions. Use the read-only command from [Calling the other provider](#calling-the-other-provider) at the tier's reviewer effort.
 
    If the other provider is unavailable or out of quota, checkpoint and stop. A same-provider review is acceptable only with maintainer approval, and it must be recorded as such.
 6. **Adjudicate.** Classify each finding as confirmed (reproduce it with a failing test where feasible), rejected (with evidence) or deferred (non-blocking, recorded). Fix confirmed defects and rerun the affected checks. Request another review only after material fixes to blocking or major findings. Commit the fixes, then scope the review to them by passing the last reviewed SHA as the base SHA, at the same effort as the first round, or one level lower for low and medium risk. Verify fixes for minor findings with checks alone. After two corrective cycles that do not converge, stop and escalate.
