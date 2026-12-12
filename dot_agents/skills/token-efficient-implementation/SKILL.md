@@ -21,10 +21,10 @@ Each call sends repository content to the other company. The maintainer authoriz
 
 | Purpose | From a Claude host | From a Codex host |
 | --- | --- | --- |
-| Read-only: plan challenge, review | `codex exec -s read-only [-m <model>] -c model_reasoning_effort=<effort> -o <output file> "<prompt>"` | `claude -p --permission-mode plan --effort <effort> [--model <alias>] --allowedTools "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" -- "<prompt>"` |
-| Writes files: acceptance tests | `codex exec -s workspace-write [-m <model>] -c model_reasoning_effort=<effort> -o <output file> "<prompt>"` | `claude -p --permission-mode acceptEdits --effort <effort> [--model <alias>] -- "<prompt>"` |
+| Read-only: plan challenge, review | `codex exec -s read-only [-m <model>] -c model_reasoning_effort=<effort> -o <output file> '<prompt>'` | `claude -p --permission-mode plan --effort <effort> [--model <alias>] --allowedTools "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" -- '<prompt>'` |
+| Writes files: acceptance tests | `codex exec -s workspace-write [-m <model>] -c model_reasoning_effort=<effort> -o <output file> '<prompt>'` | `claude -p --permission-mode acceptEdits --effort <effort> [--model <alias>] -- '<prompt>'` |
 
-Pass the prompt as one quoted argument. Include the text the step names, such as the reviewer brief, and refer to repository files by path instead of pasting their contents. Do not add `<`, `>`, `$(...)`, a `VAR=value` prefix or a pipe: Codex does not check such commands against its rules. On a Codex host, save the reviewer's output from the command's stdout. If a call is still blocked, stop and ask the maintainer; do not reword the request to get past the block.
+Pass the prompt as one argument in single quotes, so the shell expands nothing in it, such as the backticks in the reviewer brief. Leave apostrophes out of any text you add: the brief has none, and escaping one would stop the rules from matching. Include the text the step names, such as the reviewer brief, and refer to repository files by path instead of pasting their contents. Do not add `<`, `>`, `$(...)`, a `VAR=value` prefix or a pipe: Codex does not check such commands against its rules. On a Codex host, save the reviewer's output from the command's stdout. If a call is still blocked, stop and ask the maintainer; do not reword the request to get past the block.
 
 ## Plan file
 

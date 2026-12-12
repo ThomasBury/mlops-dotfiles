@@ -14,19 +14,26 @@
 {{-   $changed = true -}}
 {{- end -}}
 {{- /* Cross-provider review: the implementation skills run Codex from a Claude host. */ -}}
-{{- $allow := list -}}
+{{- /* Deny rules win over allow rules: block options that would widen the sandbox. */ -}}
+{{- $rules := dict
+      "allow" (list "Bash(codex exec -s read-only:*)" "Bash(codex exec -s workspace-write:*)")
+      "deny" (list "Bash(codex exec *danger-full-access*)" "Bash(codex exec *--dangerously-*)" "Bash(codex exec *--approve-for-me*)" "Bash(codex exec *--trust*)" "Bash(codex exec *--add-dir*)" "Bash(codex exec *sandbox_mode*)") -}}
 {{- $permissions := get $config "permissions" -}}
-{{- if kindIs "map" $permissions -}}
-{{-   $allow = get $permissions "allow" | default list -}}
+{{- if not (kindIs "map" $permissions) -}}
+{{-   $permissions = dict -}}
 {{- end -}}
-{{- range list "Bash(codex exec -s read-only:*)" "Bash(codex exec -s workspace-write:*)" -}}
-{{-   if not (has . $allow) -}}
-{{-     $allow = append $allow . -}}
-{{-     $changed = true -}}
+{{- range $kind := list "allow" "deny" -}}
+{{-   $current := get $permissions $kind | default list -}}
+{{-   range get $rules $kind -}}
+{{-     if not (has . $current) -}}
+{{-       $current = append $current . -}}
+{{-       $changed = true -}}
+{{-     end -}}
 {{-   end -}}
+{{-   $permissions = set $permissions $kind $current -}}
 {{- end -}}
 {{- if not $changed -}}
 {{-   $original -}}
 {{- else -}}
-{{-   setValueAtPath "permissions.allow" $allow $config | mustToPrettyJson }}
+{{-   setValueAtPath "permissions" $permissions $config | mustToPrettyJson }}
 {{ end -}}

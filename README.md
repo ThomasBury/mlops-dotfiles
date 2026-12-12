@@ -590,8 +590,18 @@ the other company. Two managed allow rules let those calls through without a
 prompt: `~/.codex/rules/cross-provider-review.rules` for `claude -p` in plan or
 acceptEdits mode, and `permissions.allow` entries in `~/.claude/settings.json`
 for `codex exec` in the read-only or workspace-write sandbox. Without them,
-Codex's automatic reviewer refuses the call as data leaving the machine. Remove
-the rules to require approval for each call.
+Codex's automatic reviewer refuses the call as data leaving the machine.
+Deny rules in the same settings block `codex exec` options that would widen
+its sandbox. Codex rules match only a command's prefix, so options added after
+`claude -p --permission-mode plan` are not checked.
+
+To require approval for each call instead, delete
+`dot_codex/rules/cross-provider-review.rules` and the `codex exec` entries in
+`dot_claude/modify_settings.json` from the source, then remove
+`~/.codex/rules/cross-provider-review.rules` and the matching
+`permissions.allow` and `permissions.deny` entries from
+`~/.claude/settings.json`. Removing only the installed copies does not last:
+`chezmoi apply` adds them back.
 
 Starship uses its defaults until you add `~/.config/starship.toml`, which it
 reads automatically.
