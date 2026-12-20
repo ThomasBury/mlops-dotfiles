@@ -475,14 +475,14 @@ chezmoi --source "$workflow_source" --refresh-externals=never --no-pager diff \
 
 ### Activate Claude Code
 
-For an existing checkout, apply just the thirteen Claude Code files. Close
+For an existing checkout, apply just the fifteen Claude Code files. Close
 Claude Code first so it has finished writing `~/.claude.json`. Run this in
 Bash from the repository root to back up existing files privately and list
 the pending changes by path.
 
 ```bash
 claude_source="$PWD"
-claude_targets=(~/.claude.json ~/.claude/CLAUDE.md)
+claude_targets=(~/.claude.json ~/.claude/CLAUDE.md ~/.claude/settings.json ~/.claude/statusline.sh)
 for name in oss-pr improve-prompt improve-plan improve-package-prompt review-project; do
     claude_targets+=("$HOME/.claude/skills/$name/SKILL.md")
 done
@@ -526,6 +526,12 @@ already uses `CLAUDE.md`, add `@AGENTS.md` to it when both files should apply.
 Check `/memory` before generating a new instruction file.
 [Project instruction loading](https://code.claude.com/docs/en/memory#agentsmd)
 
+Claude Code starts in auto mode, where a safety classifier approves routine
+actions. The settings template sets `permissions.defaultMode` to `auto` only
+when no default mode is chosen yet, so an existing choice stays. It also turns
+off the Context7 plugin, which repeats the managed Context7 server, and the
+code-review plugin, whose name clashes with the built-in `/code-review`. A
+plugin you have already turned on or off keeps your setting.
 Use `claude --permission-mode plan` when you want to review the plan before
 edits, or `claude --permission-mode default` when you want to approve actions
 that require permission. Give Claude a check it can run, such as a specific
