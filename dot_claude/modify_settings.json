@@ -22,6 +22,11 @@
 {{- if not (kindIs "map" $permissions) -}}
 {{-   $permissions = dict -}}
 {{- end -}}
+{{- /* Default to auto mode unless a default mode is already chosen. */ -}}
+{{- if not (hasKey $permissions "defaultMode") -}}
+{{-   $permissions = set $permissions "defaultMode" "auto" -}}
+{{-   $changed = true -}}
+{{- end -}}
 {{- range $kind := list "allow" "deny" -}}
 {{-   $current := get $permissions $kind | default list -}}
 {{-   range get $rules $kind -}}
@@ -32,6 +37,20 @@
 {{-   end -}}
 {{-   $permissions = set $permissions $kind $current -}}
 {{- end -}}
+{{- /* Turn off plugins that duplicate managed tools, unless a choice already exists: */ -}}
+{{- /* the Context7 plugin repeats the managed Context7 MCP server, and the code-review */ -}}
+{{- /* plugin shares its name with the built-in /code-review. */ -}}
+{{- $plugins := get $config "enabledPlugins" -}}
+{{- if not (kindIs "map" $plugins) -}}
+{{-   $plugins = dict -}}
+{{- end -}}
+{{- range list "context7@anthropic-plugin-directory" "code-review-anthropics@anthropic-plugin-directory" -}}
+{{-   if not (hasKey $plugins .) -}}
+{{-     $plugins = set $plugins . false -}}
+{{-     $changed = true -}}
+{{-   end -}}
+{{- end -}}
+{{- $config = setValueAtPath "enabledPlugins" $plugins $config -}}
 {{- if not $changed -}}
 {{-   $original -}}
 {{- else -}}

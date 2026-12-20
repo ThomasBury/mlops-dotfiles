@@ -526,6 +526,12 @@ already uses `CLAUDE.md`, add `@AGENTS.md` to it when both files should apply.
 Check `/memory` before generating a new instruction file.
 [Project instruction loading](https://code.claude.com/docs/en/memory#agentsmd)
 
+Claude Code starts in auto mode, where a safety classifier approves routine
+actions. The settings template sets `permissions.defaultMode` to `auto` only
+when no default mode is chosen yet, so an existing choice stays. It also turns
+off the Context7 plugin, which repeats the managed Context7 server, and the
+code-review plugin, whose name clashes with the built-in `/code-review`. A
+plugin you have already turned on or off keeps your setting.
 Use `claude --permission-mode plan` when you want to review the plan before
 edits, or `claude --permission-mode default` when you want to approve actions
 that require permission. Give Claude a check it can run, such as a specific

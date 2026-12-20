@@ -247,6 +247,30 @@ printf 'installed\\n' >> "$HOME/npm-calls"
         assert data[selector] == value
         assert "sandbox_mode" not in data or selector == "sandbox_mode"
 
+    # Claude settings default to auto mode and turn off duplicate plugins,
+    # but keep any mode or plugin choice that already exists.
+    target = home / ".claude/settings.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    args = [chezmoi, "--config", str(config), "--source", str(ROOT), "--destination", str(home), "cat", str(target)]
+    duplicates = ("context7@anthropic-plugin-directory", "code-review-anthropics@anthropic-plugin-directory")
+    target.write_text("{}")
+    result = run(args, env=env)
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    assert data["permissions"]["defaultMode"] == "auto"
+    assert data["enabledPlugins"] == dict.fromkeys(duplicates, False)
+    chosen = {"permissions": {"defaultMode": "plan"},
+              "enabledPlugins": {duplicates[0]: True, "other@market": True}}
+    target.write_text(json.dumps(chosen))
+    result = run(args, env=env)
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    assert data["permissions"]["defaultMode"] == "plan"
+    assert data["enabledPlugins"] == {duplicates[0]: True, duplicates[1]: False, "other@market": True}
+    # A settled file is left byte-for-byte as it is.
+    target.write_text(result.stdout)
+    assert run(args, env=env).stdout == result.stdout
+
     # Deliver the real launcher and manifests without running workstation installers.
     launcher_target = home / ".local/bin/context7-mcp"
     launcher_target.parent.mkdir(parents=True, exist_ok=True)
