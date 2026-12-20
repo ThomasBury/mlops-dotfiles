@@ -253,12 +253,18 @@ printf 'installed\\n' >> "$HOME/npm-calls"
     target.parent.mkdir(parents=True, exist_ok=True)
     args = [chezmoi, "--config", str(config), "--source", str(ROOT), "--destination", str(home), "cat", str(target)]
     duplicates = ("context7@anthropic-plugin-directory", "code-review-anthropics@anthropic-plugin-directory")
-    target.write_text("{}")
-    result = run(args, env=env)
-    assert result.returncode == 0, result.stderr
-    data = json.loads(result.stdout)
-    assert data["permissions"]["defaultMode"] == "auto"
-    assert data["enabledPlugins"] == dict.fromkeys(duplicates, False)
+    for fresh in ("{}", '{"enabledPlugins": null}'):
+        target.write_text(fresh)
+        result = run(args, env=env)
+        assert result.returncode == 0, result.stderr
+        data = json.loads(result.stdout)
+        assert data["permissions"]["defaultMode"] == "auto"
+        assert data["enabledPlugins"] == dict.fromkeys(duplicates, False)
+    # A malformed plugin map fails instead of being replaced.
+    for invalid in ("false", '"x"', "[]"):
+        target.write_text('{"enabledPlugins": ' + invalid + "}")
+        result = run(args, env=env)
+        assert result.returncode != 0 and "enabledPlugins" in result.stderr, invalid
     chosen = {"permissions": {"defaultMode": "plan"},
               "enabledPlugins": {duplicates[0]: True, "other@market": True}}
     target.write_text(json.dumps(chosen))

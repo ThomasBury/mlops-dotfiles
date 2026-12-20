@@ -41,8 +41,10 @@
 {{- /* the Context7 plugin repeats the managed Context7 MCP server, and the code-review */ -}}
 {{- /* plugin shares its name with the built-in /code-review. */ -}}
 {{- $plugins := get $config "enabledPlugins" -}}
-{{- if not (kindIs "map" $plugins) -}}
+{{- if or (not (hasKey $config "enabledPlugins")) (kindIs "invalid" $plugins) -}}
 {{-   $plugins = dict -}}
+{{- else if not (kindIs "map" $plugins) -}}
+{{-   fail "Expected enabledPlugins to be a JSON object in .claude/settings.json" -}}
 {{- end -}}
 {{- range list "context7@anthropic-plugin-directory" "code-review-anthropics@anthropic-plugin-directory" -}}
 {{-   if not (hasKey $plugins .) -}}

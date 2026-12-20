@@ -475,14 +475,14 @@ chezmoi --source "$workflow_source" --refresh-externals=never --no-pager diff \
 
 ### Activate Claude Code
 
-For an existing checkout, apply just the thirteen Claude Code files. Close
+For an existing checkout, apply just the fifteen Claude Code files. Close
 Claude Code first so it has finished writing `~/.claude.json`. Run this in
 Bash from the repository root to back up existing files privately and list
 the pending changes by path.
 
 ```bash
 claude_source="$PWD"
-claude_targets=(~/.claude.json ~/.claude/CLAUDE.md)
+claude_targets=(~/.claude.json ~/.claude/CLAUDE.md ~/.claude/settings.json ~/.claude/statusline.sh)
 for name in oss-pr improve-prompt improve-plan improve-package-prompt review-project; do
     claude_targets+=("$HOME/.claude/skills/$name/SKILL.md")
 done
